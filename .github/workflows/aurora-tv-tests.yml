@@ -54,7 +54,7 @@ jobs:
             testapk="$(find app/build/outputs/apk/androidTest/tv/debug -maxdepth 1 -name "*.apk" -print -quit)"
             test -n "$app" && test -n "$testapk"
             cp "$app" /out/app.apk
-            cp "$testapk" /out/test.apk"
+            cp "$testapk" /out/test.apk
             '
           docker image rm "$image"
       - name: Prepare Android TV emulator

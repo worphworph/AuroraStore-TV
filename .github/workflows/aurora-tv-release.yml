@@ -43,7 +43,7 @@ jobs:
             ./gradlew --no-daemon :app:testTvDebugUnitTest :app:assembleTvRelease
             app="$(find app/build/outputs/apk/tv/release -maxdepth 1 -name "*.apk" -print -quit)"
             test -n "$app"
-            cp "$app" /out/AuroraStore-TV-unsigned.apk"
+            cp "$app" /out/AuroraStore-TV-unsigned.apk
             (cd /out; sha256sum AuroraStore-TV-unsigned.apk > SHA256SUMS.txt)
             '
           docker image rm "$image"
