@@ -1,3 +1,5 @@
+> **Aurora Store TV fork**: independently maintained TV-only fixes based on Aurora OSS / AuroraStore commit [f8ec352a](https://gitlab.com/AuroraOSS/AuroraStore/-/tree/f8ec352a15eb4884dee54705a4744c2ce6fd4a49). This is not an official Aurora OSS release. Original copyright notices and GPL-3.0-or-later terms remain in place. The fork uses its own signing certificate for future upgrades.
+
 # Aurora Store
 
 Aurora Store enables you to search and download apps from the official Google Play store. You can check app descriptions, screenshots, updates, reviews, and download the APK directly from Google Play to your device. 

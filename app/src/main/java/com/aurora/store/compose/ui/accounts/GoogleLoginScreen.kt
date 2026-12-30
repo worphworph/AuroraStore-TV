@@ -289,7 +289,7 @@ fun GoogleLoginScreen(
                     val cookieManager = CookieManager.getInstance()
                     // onPageFinished runs again for every later page while the token cookie is set
                     var isTokenTaken = false
-                    WebView(ctx).apply {
+                    TvLoginWebView(ctx).apply {
                         webView = this
                         cookieManager.removeAllCookies(null)
                         cookieManager.setAcceptThirdPartyCookies(this, true)

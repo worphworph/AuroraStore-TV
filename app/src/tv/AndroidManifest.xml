@@ -17,6 +17,13 @@
         android:banner="@drawable/ic_tv_banner"
         android:icon="@mipmap/ic_launcher">
 
+        <!-- Optional TV-only Shizuku installer; explicitly enabled by its setting. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:enabled="false"
+            tools:node="merge"
+            tools:replace="android:enabled" />
+
         <activity
             android:name=".tv.MainActivity"
             android:banner="@drawable/ic_tv_banner"

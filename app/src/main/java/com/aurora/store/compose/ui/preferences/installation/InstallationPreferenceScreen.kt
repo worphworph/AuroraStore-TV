@@ -56,6 +56,7 @@ import com.aurora.store.data.installer.RootInstaller
 import com.aurora.store.data.installer.SessionInstaller
 import com.aurora.store.data.model.Installer
 import com.aurora.store.util.Preferences
+import com.aurora.store.util.ShizukuSupport
 import com.aurora.store.util.Preferences.PREFERENCE_AUTO_DELETE
 import com.aurora.store.util.save
 import com.aurora.store.viewmodel.preferences.InstallerOption
@@ -84,6 +85,7 @@ fun InstallationPreferenceScreen(viewModel: InstallerViewModel = hiltViewModel()
     var isDeviceOwner by remember { mutableStateOf(readDeviceOwner()) }
     val currentInstallerId by viewModel.currentInstaller.collectAsStateWithLifecycle()
     val installers by viewModel.installers.collectAsStateWithLifecycle()
+    val shizukuEnabled by viewModel.shizukuEnabled.collectAsStateWithLifecycle()
     val messenger = LocalMessenger.current
     val removedAsOwner = stringResource(R.string.pref_clear_device_owner_done)
 
@@ -101,6 +103,8 @@ fun InstallationPreferenceScreen(viewModel: InstallerViewModel = hiltViewModel()
     ScreenContent(
         currentInstaller = Installer.fromId(currentInstallerId),
         installers = installers,
+        shizukuEnabled = shizukuEnabled,
+        onShizukuEnabled = { viewModel.setShizukuEnabled(it) },
         onInstallerSelected = { installer -> viewModel.save(installer) },
         isDeviceOwner = isDeviceOwner,
         onClearDeviceOwner = {
@@ -122,6 +126,8 @@ private fun ScreenContent(
     currentInstaller: Installer = Installer.SESSION,
     installers: List<InstallerOption>? = emptyList(),
     onInstallerSelected: (installer: Installer) -> Unit = {},
+    shizukuEnabled: Boolean = false,
+    onShizukuEnabled: (Boolean) -> Unit = {},
     isDeviceOwner: Boolean = false,
     onClearDeviceOwner: () -> Unit = {}
 ) {
@@ -174,6 +180,11 @@ private fun ScreenContent(
             modifier = Modifier.fillMaxSize(),
             contentPadding = paddingValues
         ) {
+            if (ShizukuSupport.isTv) {
+                item(key = "shizuku_enabled") {
+                    ShizukuSwitch(shizukuEnabled, onShizukuEnabled)
+                }
+            }
             if (installers == null) return@LazyColumn
 
             if (current?.isSetUp == false) {
@@ -246,6 +257,16 @@ private fun ScreenContent(
             }
         }
     }
+}
+
+@Composable
+internal fun ShizukuSwitch(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    SwitchListItem(
+        title = stringResource(R.string.shizuku_switch_title),
+        summary = stringResource(R.string.shizuku_switch_summary),
+        checked = enabled,
+        onCheckedChange = onChange
+    )
 }
 
 @Composable

@@ -27,6 +27,7 @@ import com.aurora.store.util.NotificationUtil
 import com.aurora.store.util.PackageUtil
 import com.aurora.store.util.PackageUtil.hasMicroGCompanion
 import com.aurora.store.util.Preferences
+import com.aurora.store.util.ShizukuSupport
 import com.aurora.store.util.Preferences.PREFERENCE_DHIZUKU_ATTRIBUTED_INSTALLS
 import com.aurora.store.util.Preferences.PREFERENCE_INSTALLER_ID
 import com.aurora.store.util.Preferences.PREFERENCE_PLAY_ATTRIBUTED_INSTALLS
@@ -356,7 +357,7 @@ class AppInstaller @Inject constructor(
          * random package name and leave a permission-less stub behind, so there may be no package
          * left to find while the server keeps serving.
          */
-        fun hasShizukuOrSui(context: Context): Boolean = isOAndAbove &&
+        fun hasShizukuOrSui(context: Context): Boolean = ShizukuSupport.isEnabled(context) && isOAndAbove &&
             (
                 Shizuku.pingBinder() ||
                     ShizukuInstaller.getProviderPackage(context) != null ||
@@ -374,7 +375,7 @@ class AppInstaller @Inject constructor(
          * checkSelfPermission() throws when the binder is not alive, hence the pingBinder guard.
          */
         fun hasShizukuPerm(context: Context): Boolean = try {
-            Shizuku.pingBinder() &&
+            ShizukuSupport.isEnabled(context) && Shizuku.pingBinder() &&
                 (
                     Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ||
                         ContextCompat.checkSelfPermission(context, ShizukuProvider.PERMISSION) ==

@@ -1105,4 +1105,8 @@
     <string name="version_change_to">to</string>
 
     <!-- Network Dialog -->
+    <string name="shizuku_switch_title">Enable Shizuku</string>
+    <string name="shizuku_switch_summary">Allow the Shizuku installer. Off prevents its provider from waking Aurora. If Shizuku is unavailable after enabling, reopen Aurora.</string>
+    <string name="shizuku_switch_off">Enable Shizuku in Installation settings first.</string>
+    <string name="shizuku_switch_failed">Unable to change the Shizuku setting.</string>
 </resources>

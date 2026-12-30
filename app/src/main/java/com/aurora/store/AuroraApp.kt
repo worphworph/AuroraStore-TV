@@ -29,6 +29,7 @@ import com.aurora.store.util.CommonUtil
 import com.aurora.store.util.NotificationUtil
 import com.aurora.store.util.PackageUtil
 import com.aurora.store.util.Preferences
+import com.aurora.store.util.ShizukuSupport
 import com.google.android.material.color.DynamicColors
 import com.jakewharton.processphoenix.ProcessPhoenix
 import dagger.hilt.android.HiltAndroidApp
@@ -83,6 +84,8 @@ class AuroraApp : Application(), Configuration.Provider, SingletonImageLoader.Fa
         // The short-lived restart process must not run the init below next to the process it is
         // killing: download and update watchers, WorkManager, abandoning install sessions
         if (ProcessPhoenix.isPhoenixProcess(this)) return
+
+        ShizukuSupport.sync(this)
 
         // Set the app theme
         val themeStyle = Preferences.getInteger(this, Preferences.PREFERENCE_THEME_STYLE)

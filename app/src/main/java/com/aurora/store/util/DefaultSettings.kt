@@ -15,6 +15,7 @@ import com.aurora.extensions.areNotificationsEnabled
 import com.aurora.extensions.isIgnoringBatteryOptimizations
 import com.aurora.extensions.isTAndAbove
 import com.aurora.store.data.model.UpdateMode
+import com.aurora.store.BuildConfig
 import com.aurora.store.data.providers.SpoofProvider
 import com.aurora.store.util.Preferences.PREFERENCES_UPDATES_RESTRICTIONS
 import com.aurora.store.util.Preferences.PREFERENCES_UPDATES_RESTRICTIONS_BATTERY
@@ -34,6 +35,7 @@ import com.aurora.store.util.Preferences.PREFERENCE_FILTER_FDROID
 import com.aurora.store.util.Preferences.PREFERENCE_FILTER_INSTALLERS
 import com.aurora.store.util.Preferences.PREFERENCE_FOR_YOU
 import com.aurora.store.util.Preferences.PREFERENCE_INSTALLER_ID
+import com.aurora.store.util.Preferences.PREFERENCE_SHIZUKU_ENABLED
 import com.aurora.store.util.Preferences.PREFERENCE_LANGUAGES
 import com.aurora.store.util.Preferences.PREFERENCE_MICROG_AUTH
 import com.aurora.store.util.Preferences.PREFERENCE_NOTIFICATION_PROGRESS
@@ -71,6 +73,7 @@ object DefaultSettings {
         PREFERENCE_FILTER_AURORA_ONLY,
         PREFERENCE_FILTER_INSTALLERS,
         PREFERENCE_INSTALLER_ID,
+        PREFERENCE_SHIZUKU_ENABLED,
         PREFERENCE_AUTO_DELETE,
         PREFERENCE_NOTIFICATION_PROGRESS,
         PREFERENCE_LANGUAGES,
@@ -110,6 +113,7 @@ object DefaultSettings {
             KEYS.forEach { remove(it) }
             putDefaults(context)
         }
+        ShizukuSupport.sync(context)
         if (isTAndAbove) {
             context.getSystemService<LocaleManager>()?.applicationLocales =
                 LocaleList.getEmptyLocaleList()
@@ -133,6 +137,7 @@ object DefaultSettings {
         // Installer
         putBoolean(PREFERENCE_AUTO_DELETE, true)
         putInt(PREFERENCE_INSTALLER_ID, 0)
+        if (BuildConfig.FLAVOR == "tv") putBoolean(PREFERENCE_SHIZUKU_ENABLED, false)
 
         // Updates
         putBoolean(PREFERENCE_UPDATES_EXTENDED, false)

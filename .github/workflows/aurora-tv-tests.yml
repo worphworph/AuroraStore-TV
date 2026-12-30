@@ -1,0 +1,85 @@
+name: Aurora TV targeted private-fixture checks
+on:
+  push:
+    branches: [aurora-tv-shizuku-focus]
+permissions:
+  contents: read
+jobs:
+  tv-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      AVD: android_tv_api30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/checkout@v7
+        with:
+          repository: CVasilakis/android-tv-wsl-dev-tools
+          ref: v2.0.0
+          path: .android-tv-wsl-dev-tools
+          persist-credentials: false
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare Gradle dependency-only cache
+        run: mkdir -p "$RUNNER_TEMP/aurora-gradle/caches/modules-2" "$RUNNER_TEMP/aurora-gradle/wrapper/dists"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/aurora-gradle/caches/modules-2
+            ${{ runner.temp }}/aurora-gradle/wrapper/dists
+          key: aurora-tv-gradle-dependencies-v1-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml', 'settings.gradle.kts', '**/build.gradle.kts') }}
+          restore-keys: aurora-tv-gradle-dependencies-v1-${{ runner.os }}-
+      - name: Build using pinned upstream Android CI image
+        run: |
+          set -euo pipefail
+          image="theimpulson/gitlab-ci-android@sha256:f5bb9d2f4a2f19e4f491b8d0b91e77859876a3b9ba69a0e23353a6f9f85884c2"
+          docker pull "$image"
+          mkdir -p "$RUNNER_TEMP/aurora-output"
+          docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e GRADLE_USER_HOME=/root/.gradle \
+            -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/aurora-output:/out" \
+            -v "$RUNNER_TEMP/aurora-gradle/caches/modules-2:/root/.gradle/caches/modules-2" \
+            -v "$RUNNER_TEMP/aurora-gradle/wrapper/dists:/root/.gradle/wrapper/dists" \
+            -w /src --entrypoint /bin/bash "$image" -lc '
+            set -euo pipefail
+            trap "chown -R $HOST_UID:$HOST_GID /out /root/.gradle/caches/modules-2 /root/.gradle/wrapper/dists" EXIT
+            git config --global --add safe.directory /src
+            ./gradlew --no-daemon :app:testTvDebugUnitTest :app:assembleTvDebug :app:assembleTvDebugAndroidTest
+            app="$(find app/build/outputs/apk/tv/debug -maxdepth 1 -name "*.apk" -print -quit)"
+            testapk="$(find app/build/outputs/apk/androidTest/tv/debug -maxdepth 1 -name "*.apk" -print -quit)"
+            test -n "$app" && test -n "$testapk"
+            cp "$app" /out/app.apk
+            cp "$testapk" /out/test.apk"
+            '
+          docker image rm "$image"
+      - name: Prepare Android TV emulator
+        run: |
+          echo "$GITHUB_WORKSPACE/.android-tv-wsl-dev-tools/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y libpulse0
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          set -o pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "platform-tools" "system-images;android-30;android-tv;x86"
+      - name: Boot Android TV API30
+        run: |
+          tv-create-avd.sh --api 30 --if-missing "$AVD"
+          serial="$(tv-start-emulator.sh --wait-for-home "$AVD" -no-snapshot-save)"
+          echo "ANDROID_SERIAL=$serial" >> "$GITHUB_ENV"
+      - name: Real TV UI, provider process-wake and dummy WebView tests
+        run: |
+          adb install "$RUNNER_TEMP/aurora-output/app.apk"
+          adb install "$RUNNER_TEMP/aurora-output/test.apk"
+          python3 .github/scripts/aurora-tv-check.py
+      - name: Record neutral emulator diagnostics
+        if: failure()
+        run: adb logcat -d -t 500 | grep -A 12 'FATAL EXCEPTION' || true

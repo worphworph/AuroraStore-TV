@@ -22,6 +22,8 @@ import com.aurora.store.data.model.InstallerInfo
 import com.aurora.store.util.PackageUtil
 import com.aurora.store.util.Preferences
 import com.aurora.store.util.Preferences.PREFERENCE_INSTALLER_ID
+import com.aurora.store.util.Preferences.PREFERENCE_SHIZUKU_ENABLED
+import com.aurora.store.util.ShizukuSupport
 import com.aurora.store.util.save
 import com.topjohnwu.superuser.Shell
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -68,6 +70,21 @@ class InstallerViewModel @Inject constructor(
         initial = AppInstaller.getCurrentInstaller(context).ordinal,
         valueProvider = { installerId }
     )
+
+    val shizukuEnabled = sharedPreferences.observeAsStateFlow(
+        key = PREFERENCE_SHIZUKU_ENABLED,
+        scope = viewModelScope,
+        initial = ShizukuSupport.isEnabled(context),
+        valueProvider = { ShizukuSupport.isEnabled(context) }
+    )
+
+    fun setShizukuEnabled(enabled: Boolean) = viewModelScope.launch {
+        if (!enabled) awaitingShizukuGrant = false
+        if (!withContext(Dispatchers.IO) { ShizukuSupport.change(context, enabled) }) {
+            _error.emit(context.getString(R.string.shizuku_switch_failed))
+        }
+        refreshInstallers()
+    }
 
     private val _installers = MutableStateFlow<List<InstallerOption>?>(null)
     val installers = _installers.asStateFlow()
@@ -117,6 +134,7 @@ class InstallerViewModel @Inject constructor(
 
     override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
         awaitingShizukuGrant = false
+        if (!ShizukuSupport.isEnabled(context)) return
         if (grantResult == PackageManager.PERMISSION_GRANTED) {
             save(Installer.SHIZUKU)
         } else {
@@ -166,6 +184,10 @@ class InstallerViewModel @Inject constructor(
                 }
 
                 Installer.SHIZUKU -> {
+                    if (!ShizukuSupport.isEnabled(context)) {
+                        _error.emit(context.getString(R.string.shizuku_switch_off))
+                        return@launch
+                    }
                     if (AppInstaller.hasShizukuOrSui(context) && isShizukuAlive) {
                         if (!AppInstaller.hasShizukuPerm(context)) {
                             Log.i(TAG, "Requesting permission for shizuku")

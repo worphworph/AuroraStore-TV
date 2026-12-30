@@ -978,4 +978,8 @@
         <item quantity="other">%d apps hidden</item>
     </plurals>
     <string name="updates_notice_account_desc">Zaloguj się przez Google, aby sprawdzić aktualizacje.</string>
+    <string name="shizuku_switch_title">Włącz Shizuku</string>
+    <string name="shizuku_switch_summary">Zezwól na instalator Shizuku. Wyłączenie zapobiega wybudzaniu Aurory przez ten komponent. Jeśli po włączeniu Shizuku jest niedostępne, otwórz ponownie Aurorę.</string>
+    <string name="shizuku_switch_off">Najpierw włącz Shizuku w ustawieniach instalacji.</string>
+    <string name="shizuku_switch_failed">Nie udało się zmienić ustawienia Shizuku.</string>
 </resources>
