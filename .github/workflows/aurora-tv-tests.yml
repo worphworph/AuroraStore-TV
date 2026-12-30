@@ -28,12 +28,17 @@ jobs:
           java-version: 21
       - name: Prepare Gradle dependency-only cache
         run: mkdir -p "$RUNNER_TEMP/aurora-gradle/caches/modules-2" "$RUNNER_TEMP/aurora-gradle/wrapper/dists"
+      - name: Compute cache key before container build
+        id: gradle-cache-key
+        env:
+          CACHE_KEY: aurora-tv-gradle-dependencies-v1-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml', 'settings.gradle.kts', '**/build.gradle.kts') }}
+        run: printf 'key=%s\n' "$CACHE_KEY" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: |
             ${{ runner.temp }}/aurora-gradle/caches/modules-2
             ${{ runner.temp }}/aurora-gradle/wrapper/dists
-          key: aurora-tv-gradle-dependencies-v1-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml', 'settings.gradle.kts', '**/build.gradle.kts') }}
+          key: ${{ steps.gradle-cache-key.outputs.key }}
           restore-keys: aurora-tv-gradle-dependencies-v1-${{ runner.os }}-
       - name: Build using pinned upstream Android CI image
         run: |
