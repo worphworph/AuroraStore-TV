@@ -100,7 +100,7 @@ configure<ApplicationExtension> {
             version = release(37)
         }
 
-        versionCode = 78
+        versionCode = 79
         versionName = "4.8.6"
 
         testInstrumentationRunner = "com.aurora.store.HiltInstrumentationTestRunner"
@@ -193,7 +193,7 @@ configure<ApplicationExtension> {
         create("tv") {
             dimension = "device"
             applicationId = "com.aurora.store.tv"
-            versionNameSuffix = "-tv"
+            versionNameSuffix = "-tv-r1"
             buildConfigField("Boolean", "SHOW_ANONYMOUS_LOGIN", "true")
             buildConfigField(
                 "com.aurora.gplayapi.web.PlayFormFactor",
