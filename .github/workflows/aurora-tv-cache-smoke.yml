@@ -1,0 +1,85 @@
+name: Aurora TV dependency cache smoke test
+on:
+  push:
+    branches: [aurora-tv-cache-smoke]
+permissions:
+  contents: read
+jobs:
+  save:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare Gradle dependency-only cache
+        run: mkdir -p "$RUNNER_TEMP/aurora-gradle/caches/modules-2" "$RUNNER_TEMP/aurora-gradle/wrapper/dists"
+      - name: Compute cache key before container build
+        id: gradle-cache-key
+        env:
+          CACHE_KEY: aurora-tv-gradle-dependencies-v1-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml', 'settings.gradle.kts', '**/build.gradle.kts') }}
+        run: printf 'key=%s\n' "$CACHE_KEY" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/aurora-gradle/caches/modules-2
+            ${{ runner.temp }}/aurora-gradle/wrapper/dists
+          key: ${{ steps.gradle-cache-key.outputs.key }}
+          restore-keys: aurora-tv-gradle-dependencies-v1-${{ runner.os }}-
+      - name: Build using pinned upstream Android CI image
+        run: |
+          set -euo pipefail
+          image="theimpulson/gitlab-ci-android@sha256:f5bb9d2f4a2f19e4f491b8d0b91e77859876a3b9ba69a0e23353a6f9f85884c2"
+          docker pull "$image"
+          mkdir -p "$RUNNER_TEMP/aurora-output"
+          docker run --rm -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -e GRADLE_USER_HOME=/root/.gradle \
+            -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/aurora-output:/out" \
+            -v "$RUNNER_TEMP/aurora-gradle/caches/modules-2:/root/.gradle/caches/modules-2" \
+            -v "$RUNNER_TEMP/aurora-gradle/wrapper/dists:/root/.gradle/wrapper/dists" \
+            -w /src --entrypoint /bin/bash "$image" -lc '
+            set -euo pipefail
+            trap "chown -R $HOST_UID:$HOST_GID /out /root/.gradle/caches/modules-2 /root/.gradle/wrapper/dists" EXIT
+            git config --global --add safe.directory /src
+            ./gradlew --no-daemon :app:dependencies --configuration tvDebugRuntimeClasspath >/out/dependencies.txt
+            test -s /out/dependencies.txt
+            '
+          docker image rm "$image"
+  restore:
+    needs: save
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare Gradle dependency-only cache
+        run: mkdir -p "$RUNNER_TEMP/aurora-gradle/caches/modules-2" "$RUNNER_TEMP/aurora-gradle/wrapper/dists"
+      - name: Compute cache key before container build
+        id: gradle-cache-key
+        env:
+          CACHE_KEY: aurora-tv-gradle-dependencies-v1-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml', 'settings.gradle.kts', '**/build.gradle.kts') }}
+        run: printf 'key=%s\n' "$CACHE_KEY" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: restore
+        with:
+          path: |
+            ${{ runner.temp }}/aurora-gradle/caches/modules-2
+            ${{ runner.temp }}/aurora-gradle/wrapper/dists
+          key: ${{ steps.gradle-cache-key.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Verify actual restored dependency and wrapper files
+        run: |
+          test "${{ steps.restore.outputs.cache-hit }}" = true
+          test -n "$(find "$RUNNER_TEMP/aurora-gradle/caches/modules-2" -type f -name '*.pom' -print -quit)"
+          test -n "$(find "$RUNNER_TEMP/aurora-gradle/wrapper/dists" -type f -name 'gradle-launcher-*.jar' -print -quit)"
+          echo "AURORA_CACHE_SAVE_RESTORE_PASS"
